@@ -1,9 +1,9 @@
 # project-standard ci-templates v1.26: mechanical (FreeCAD models, headless through freecadcmd).
 # Called by a project's .github/workflows/checks.yml and release.yml as uses: mayankgautam-me/ci-templates/.github/workflows/mechanical.yml@v1.26.
 #
-# FreeCAD comes from Ubuntu 24.04's own archive (the freecad package, FreeCAD 0.21, with freecadcmd), so the version is
-# the distribution's and not pinned here: a model saved by a newer FreeCAD (1.x) may not open or recompute the same in
-# 0.21. Such a project runs the check on a runner with its FreeCAD (STD_RUNNER) or adds the FreeCAD PPA to the runner.
+# FreeCAD is the official AppImage of its GitHub release, pinned by version and sha256 below (Ubuntu 24.04 has no freecad
+# package). A model saved by a newer FreeCAD may not open or recompute the same: move the pin in both jobs then. A runner
+# that already has freecadcmd (STD_RUNNER) keeps its own, and a part with no model yet downloads nothing.
 # check: open and recompute every model, and Git LFS. build: STEP and STL of every visible body and part, kept 7 days.
 # release (run_release, tags): the build's outputs and the models, NOBUILD=1.
 
@@ -40,7 +40,7 @@ jobs:
       - name: Install system packages (apt)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends make git git-lfs freecad ${STD_APT_PACKAGES:-}
+          sudo apt-get install -y -qq --no-install-recommends make git git-lfs curl ${STD_APT_PACKAGES:-}
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,6 +66,31 @@ jobs:
           set -euo pipefail
           git lfs install --local
           git lfs pull --include "$PART_DIR/**"
+      - name: Install FreeCAD
+        if: ${{ hashFiles(format('{0}/**/*.FCStd', inputs.part_dir)) != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Change the version and both digests together, in the check and the build job.
+          if command -v freecadcmd >/dev/null 2>&1; then exit 0; fi
+          fc_v=26.3
+          case "$(uname -m)" in
+            x86_64) fc_sha=e2028091b1e4168ce75f62f49e9a6694932f7865911a712efed1368ee96c39b2 ;;
+            aarch64) fc_sha=6615a77b55c613bb5b9faeff87c37ef74cd6c67458b3c2af619fa1ebdfe8c181 ;;
+            *) echo "FreeCAD: unsupported platform $(uname -m)" >&2; exit 1 ;;
+          esac
+          fc_d="$(mktemp -d "$RUNNER_TEMP/freecad.XXXXXX")"
+          cd "$fc_d"
+          curl -fsSL --retry 3 -o freecad.AppImage "https://github.com/FreeCAD/FreeCAD/releases/download/$fc_v/FreeCAD_$fc_v-Linux-$(uname -m).AppImage"
+          echo "$fc_sha  freecad.AppImage" | sha256sum -c -
+          chmod +x freecad.AppImage
+          ./freecad.AppImage --appimage-extract >/dev/null
+          rm freecad.AppImage
+          mkdir bin
+          printf '#!/bin/sh\nFREECAD_QT_QPA_PLATFORM=offscreen exec "%s/squashfs-root/AppRun" freecadcmd "$@"\n' "$fc_d" > bin/freecadcmd
+          chmod +x bin/freecadcmd
+          bin/freecadcmd --version </dev/null
+          echo "$fc_d/bin" >> "$GITHUB_PATH"
       - name: Check
         run: make "$PART-check"
 
@@ -84,7 +109,7 @@ jobs:
       - name: Install system packages (apt)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends make git git-lfs freecad ${STD_APT_PACKAGES:-}
+          sudo apt-get install -y -qq --no-install-recommends make git git-lfs curl ${STD_APT_PACKAGES:-}
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,6 +135,31 @@ jobs:
           set -euo pipefail
           git lfs install --local
           git lfs pull --include "$PART_DIR/**"
+      - name: Install FreeCAD
+        if: ${{ hashFiles(format('{0}/**/*.FCStd', inputs.part_dir)) != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Change the version and both digests together, in the check and the build job.
+          if command -v freecadcmd >/dev/null 2>&1; then exit 0; fi
+          fc_v=26.3
+          case "$(uname -m)" in
+            x86_64) fc_sha=e2028091b1e4168ce75f62f49e9a6694932f7865911a712efed1368ee96c39b2 ;;
+            aarch64) fc_sha=6615a77b55c613bb5b9faeff87c37ef74cd6c67458b3c2af619fa1ebdfe8c181 ;;
+            *) echo "FreeCAD: unsupported platform $(uname -m)" >&2; exit 1 ;;
+          esac
+          fc_d="$(mktemp -d "$RUNNER_TEMP/freecad.XXXXXX")"
+          cd "$fc_d"
+          curl -fsSL --retry 3 -o freecad.AppImage "https://github.com/FreeCAD/FreeCAD/releases/download/$fc_v/FreeCAD_$fc_v-Linux-$(uname -m).AppImage"
+          echo "$fc_sha  freecad.AppImage" | sha256sum -c -
+          chmod +x freecad.AppImage
+          ./freecad.AppImage --appimage-extract >/dev/null
+          rm freecad.AppImage
+          mkdir bin
+          printf '#!/bin/sh\nFREECAD_QT_QPA_PLATFORM=offscreen exec "%s/squashfs-root/AppRun" freecadcmd "$@"\n' "$fc_d" > bin/freecadcmd
+          chmod +x bin/freecadcmd
+          bin/freecadcmd --version </dev/null
+          echo "$fc_d/bin" >> "$GITHUB_PATH"
       - name: Build
         run: make "$PART-build"
       - name: Keep outputs

@@ -16,6 +16,13 @@ files: [.github/workflows/hardware.yml]
 kind: ci
 - [x] ERC, DRC and fabrication files through make, released on a hardware tag {#hardware-kind}
 
+## Mechanical workflow {#mechanical}
+tech: GitHub Actions reusable workflow; FreeCAD (freecadcmd) from its official AppImage
+files: [.github/workflows/mechanical.yml]
+kind: ci
+- [x] Models opened, recomputed and exported through make, released on a mechanical tag {#mechanical-kind}
+- [~] FreeCAD from its pinned official download, since Ubuntu 24.04 has no package for it {#mechanical-freecad}
+
 ## Cloud and service workflows {#cloud}
 tech: GitHub Actions reusable workflows; Cloudflare Workers, static sites, Laravel Cloud, Docker, Go, Python, JavaScript
 files: [.github/workflows/cloud-worker.yml, .github/workflows/web-pages.yml, .github/workflows/docker.yml, .github/workflows/go.yml, .github/workflows/python.yml, .github/workflows/laravel-go.yml, .github/workflows/js.yml]
