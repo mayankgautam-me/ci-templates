@@ -21,7 +21,7 @@ tech: GitHub Actions reusable workflow; FreeCAD (freecadcmd) from its official A
 files: [.github/workflows/mechanical.yml]
 kind: ci
 - [x] Models opened, recomputed and exported through make, released on a mechanical tag {#mechanical-kind}
-- [~] FreeCAD from its pinned official download, since Ubuntu 24.04 has no package for it {#mechanical-freecad}
+- [ ] FreeCAD from its pinned official download, since Ubuntu 24.04 has no package for it (the check job is tested; the build job and the next version wait) {#mechanical-freecad}
 
 ## Cloud and service workflows {#cloud}
 tech: GitHub Actions reusable workflows; Cloudflare Workers, static sites, Laravel Cloud, Docker, Go, Python, JavaScript
